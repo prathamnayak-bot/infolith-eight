@@ -1,0 +1,284 @@
+# 🧠 Model Card — Demand Forecasting Model
+
+---
+
+## 📌 1. Model Overview
+
+- **Model Name:** Demand Forecasting LightGBM Model
+- **Version:** v1.0
+- **Model Type:** Supervised Regression (Time-Series Forecasting)
+- **Algorithm:** LightGBM Regressor
+- **Framework:** LightGBM (scikit-learn API)
+- **Saved As:** `forecast_model.pkl`
+
+---
+
+## 🎯 2. Objective
+
+The objective of this model is to:
+
+- Forecast **daily product demand (units sold)**
+- Capture **temporal patterns** such as trends and seasonality
+- Support **business decision-making**, including:
+  - Inventory planning
+  - Demand estimation
+  - Supply chain optimization
+
+---
+
+## 📊 3. Problem Formulation
+
+This is a **time-series regression problem** framed as supervised learning using feature engineering.
+
+Instead of classical time-series models (ARIMA), the problem is transformed into:
+
+> Predict `units_t` using past observations and derived features
+
+---
+
+## 📥 4. Input Data
+
+### Primary Inputs
+
+| Feature | Description |
+|--------|------------|
+| `date` | Timestamp of observation |
+| `sku` | Product identifier |
+| `units` | Historical demand (target variable) |
+
+---
+
+## 🧱 5. Feature Engineering
+
+### 🔹 Lag Features (Temporal Dependency)
+
+- `lag_1` → Demand from previous day  
+- `lag_7` → Weekly pattern  
+- `lag_14`, `lag_28` → Longer-term seasonality  
+
+---
+
+### 🔹 Rolling Statistics (Smoothing)
+
+- `rolling_mean_7` → Weekly average demand  
+- `rolling_std_7` → Demand volatility  
+
+---
+
+### 🔹 Calendar Features (Seasonality)
+
+- `dayofweek`  
+- `month`  
+- `weekofyear`  
+- `is_weekend`  
+
+---
+
+### 🔹 Advanced Features
+
+- `trend` → Captures long-term growth  
+- `momentum` → Change in demand (`lag_1 - lag_7`)  
+- `on_promo` → Promotion indicator  
+- `promo_lag_1`, `promo_rolling_7` → Promo carryover effects  
+
+---
+
+## 📤 6. Output
+
+- **Predicted Variable:** `units`
+- **Type:** Continuous numerical value
+- **Use:** Future demand estimation for upcoming dates
+
+---
+
+## ⚙️ 7. Model Architecture
+
+The model uses:
+
+- Gradient Boosting Decision Trees (GBDT)
+- Leaf-wise tree growth (LightGBM)
+- Non-linear feature interactions
+
+---
+
+### 🔧 Key Hyperparameters
+
+| Parameter | Value | Purpose |
+|----------|------|--------|
+| `n_estimators` | 500 | Number of trees |
+| `learning_rate` | 0.03 | Controls learning speed |
+| `max_depth` | 8 | Limits overfitting |
+| `num_leaves` | 50 | Controls complexity |
+| `subsample` | 0.8 | Reduces overfitting |
+| `colsample_bytree` | 0.8 | Feature sampling |
+
+---
+
+## 🧪 8. Training Procedure
+
+- **Train/Test Split:** Time-based split (no shuffling)
+- **Data Ordering:** Preserved chronological order
+- **Missing Values:** Filled with 0
+- **Scaling:** Not required (tree-based model)
+
+---
+
+## 📏 9. Evaluation Metrics
+
+| Metric | Purpose |
+|------|--------|
+| MAE | Average absolute error |
+| RMSE | Penalizes large errors |
+| MASE | Compares against naive forecast |
+
+---
+
+### 📌 MASE Interpretation
+
+- **MASE < 1** → Model outperforms naive baseline ✅  
+- **MASE = 1** → Equivalent to naive  
+- **MASE > 1** → Worse than naive ❌  
+
+---
+
+## 📈 10. Performance Summary
+
+- Model successfully captures:
+  - Short-term dependencies (lag features)
+  - Weekly patterns (lag_7, rolling_mean_7)
+  - Seasonal behavior (calendar features)
+
+- Outperforms:
+  - Naive baseline model
+  - Moving average model
+
+---
+
+## 🔮 11. Forecasting Strategy
+
+### Approach: Recursive Multi-step Forecasting
+
+Steps:
+
+1. Predict next day (`t+1`)
+2. Add prediction to dataset
+3. Recompute lag features
+4. Repeat for 30 days
+
+---
+
+### ⚠️ Trade-off
+
+- Simple to implement ✅  
+- Error accumulates over time ❌  
+
+---
+
+## ⚠️ 12. Assumptions
+
+- Future promotions are unknown (set to 0)
+- Historical patterns continue into future
+- No sudden structural market changes
+
+---
+
+## 🚫 13. Limitations
+
+### Technical Limitations
+
+- Recursive forecasting accumulates error
+- Sensitive to noisy or anomalous data
+- Requires sufficient historical data
+
+---
+
+### Data Limitations
+
+- No external factors (weather, holidays)
+- Limited feature richness
+- Assumes clean historical data
+
+---
+
+## 🚨 14. Risks & Failure Modes
+
+| Scenario | Impact |
+|--------|--------|
+| Demand spikes | Underprediction |
+| Sudden drop | Overprediction |
+| Promotions not modeled | Inaccurate forecasts |
+| Data drift | Model degradation |
+
+---
+
+## 🧠 15. Explainability
+
+Feature importance analysis shows:
+
+- High importance:
+  - `lag_1`, `lag_7`
+  - `rolling_mean_7`
+- Moderate importance:
+  - Calendar features
+- Lower importance:
+  - Engineered advanced features
+
+---
+
+## 🔍 16. Monitoring & Maintenance
+
+To ensure long-term performance:
+
+- Retrain model periodically (weekly/monthly)
+- Monitor:
+  - Prediction error
+  - Data drift
+- Update features when new data is available
+
+---
+
+## 🔄 17. Future Improvements
+
+### Modeling
+
+- Direct multi-step forecasting
+- Sequence models (LSTM, Transformers)
+- Prophet / SARIMA comparison
+
+---
+
+### Features
+
+- Add holidays
+- Add weather data
+- Add price elasticity
+
+---
+
+### Deployment
+
+- Real-time API
+- Automated retraining pipeline
+- Model versioning
+
+---
+
+## ⚖️ 18. Ethical Considerations
+
+- No personal or sensitive data used
+- Business-focused application
+- No fairness or bias concerns related to individuals
+
+---
+
+## 🧾 19. Reproducibility
+
+To reproduce:
+
+1. Prepare dataset (`data.csv`)
+2. Perform feature engineering
+3. Train LightGBM model
+4. Save using:
+
+```python
+joblib.dump(model, "forecast_model.pkl")
